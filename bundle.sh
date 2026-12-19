@@ -1,6 +1,8 @@
 #!/bin/sh
 # Builds a release binary and wraps it in build/Portwatch.app (ad-hoc signed).
 set -e
+VERSION="${VERSION:-0.2.0}"  # the release workflow sets these from the tag and run number
+BUILD="${BUILD:-2}"
 cd "$(dirname "$0")"
 swift build -c release
 APP=build/Portwatch.app
@@ -17,8 +19,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIconFile</key><string>Portwatch</string>
   <key>CFBundleExecutable</key><string>Portwatch</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.2.0</string>
-  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$BUILD</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
 </dict></plist>
