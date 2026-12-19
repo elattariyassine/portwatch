@@ -1,0 +1,6 @@
+.build/
+build/
+demo/
+.DS_Store
+# old dev screenshot with real local project names
+brand/panel-light.png
