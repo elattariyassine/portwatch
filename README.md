@@ -6,7 +6,7 @@
 
 <p align="center"><a href="https://github.com/elattariyassine/portwatch/releases/latest/download/Portwatch.zip"><b>Download for macOS</b></a> · <a href="https://portwatch-beta.vercel.app">Website</a></p>
 
-![The Portwatch panel listing local dev servers by project](site/og.png)
+![Portwatch tour: the menu bar panel lists dev servers by project, opens one on a phone with a QR code, stops an idle server and restarts it](brand/hero.gif)
 
 ## Features
 
