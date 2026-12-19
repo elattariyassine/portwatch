@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1A2140"/>
+      <stop offset="1" stop-color="#070A14"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5EEAD4"/>
+      <stop offset="1" stop-color="#34D399"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.55" r="0.5">
+      <stop offset="0" stop-color="#34D399" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#34D399" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5EEAD4" stop-opacity="0"/>
+      <stop offset="1" stop-color="#5EEAD4" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(100 100) scale(0.8047)">
+  <rect x="0" y="0" width="1024" height="1024" rx="228" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="1021" height="1021" rx="226.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="3"/>
+  <circle cx="512" cy="560" r="400" fill="url(#glow)"/>
+  <!-- radar sweep wedge -->
+  <path d="M512 560 L512 260 A300 300 0 0 1 772 410 Z" fill="url(#sweep)"/>
+  <!-- tick marks -->
+  <g stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="10" stroke-linecap="round">
+    <line x1="512" y1="290" x2="512" y2="316"/>
+    <line x1="782" y1="560" x2="756" y2="560"/>
+    <line x1="512" y1="830" x2="512" y2="804"/>
+    <line x1="242" y1="560" x2="268" y2="560"/>
+  </g>
+  <!-- crown -->
+  <rect x="452" y="138" width="120" height="74" rx="30" fill="url(#ring)"/>
+  <!-- watch ring -->
+  <circle cx="512" cy="560" r="318" fill="none" stroke="url(#ring)" stroke-width="56"/>
+  <!-- RJ45 port -->
+  <path d="M372 470 H652 V636 H582 V706 H442 V636 H372 Z" fill="#F8FAFC" stroke="#F8FAFC" stroke-width="16" stroke-linejoin="round"/>
+  <g fill="#0B1020">
+    <rect x="417" y="496" width="22" height="58" rx="6"/>
+    <rect x="459" y="496" width="22" height="58" rx="6"/>
+    <rect x="501" y="496" width="22" height="58" rx="6"/>
+    <rect x="543" y="496" width="22" height="58" rx="6"/>
+    <rect x="585" y="496" width="22" height="58" rx="6"/>
+  </g>
+  <!-- live dot -->
+  <circle cx="770" cy="318" r="44" fill="#34D399" stroke="#0B1020" stroke-width="20"/>
+  </g>
+</svg>

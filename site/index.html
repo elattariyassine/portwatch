@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portwatch: every localhost port, one click away</title>
+<meta name="description" content="Portwatch is a native macOS menu bar app that shows every dev server on your Mac by project, with its memory. It stops the ones you forgot, opens any of them on your phone and restarts them in one click.">
+<!-- Change https://portwatch.pages.dev below when the site gets its final domain. -->
+<link rel="canonical" href="https://portwatch.pages.dev/">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#07090f">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://portwatch.pages.dev/">
+<meta property="og:title" content="Portwatch: every localhost port, one click away">
+<meta property="og:description" content="A native macOS menu bar app that shows every dev server on your Mac by project. Stops the ones you forgot, opens any on your phone, restarts in one click.">
+<meta property="og:image" content="https://portwatch.pages.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Portwatch menu bar panel listing four local dev servers by project.">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root {
+    --bg: #07090f;
+    --surface: #0d111c;
+    --line: rgba(255, 255, 255, .08);
+    --line-strong: rgba(255, 255, 255, .14);
+    --text: #e8eaf0;
+    --muted: #8b93a7;
+    --dim: #5b6377;
+    --mint: #34d399;
+    --teal: #5eead4;
+    --orange: #fb923c;
+    --red: #f43f5e;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  :focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; border-radius: 6px; }
+
+  /* nav */
+  nav { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(14px); background: rgba(7, 9, 15, .7); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; height: 60px; gap: 28px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -.01em; }
+  .brand img { width: 26px; height: 26px; }
+  nav .links { display: flex; align-items: center; gap: 24px; margin-left: auto; font-size: 14px; color: var(--muted); }
+  nav .links a:hover { color: var(--text); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 40px; padding: 0 18px; border-radius: 10px;
+    font-size: 14px; font-weight: 600; border: 1px solid transparent;
+    transition: transform .15s, background .15s, border-color .15s;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary { background: var(--mint); color: #04130d; box-shadow: 0 0 0 1px rgba(52, 211, 153, .4), 0 8px 30px -8px rgba(52, 211, 153, .6); }
+  .btn-primary:hover { background: #5ee0b0; }
+  .btn-ghost { border-color: var(--line-strong); color: var(--text); }
+  .btn-ghost:hover { background: rgba(255, 255, 255, .05); }
+  nav .btn { height: 34px; padding: 0 14px; font-size: 13px; }
+
+  /* hero */
+  .hero { position: relative; overflow: hidden; padding: 96px 0 120px; }
+  .hero::before {
+    content: ""; position: absolute; inset: 0;
+    background:
+      radial-gradient(600px 360px at 72% 38%, rgba(52, 211, 153, .16), transparent 70%),
+      radial-gradient(500px 300px at 15% 10%, rgba(94, 234, 212, .08), transparent 70%);
+    pointer-events: none;
+  }
+  .hero::after {
+    content: ""; position: absolute; inset: 0;
+    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 75%);
+    opacity: .5; pointer-events: none;
+  }
+  /* top-aligned so the copy stays put when the panel grows (QR card, recently stopped); padding centers it on the closed panel */
+  .hero .wrap { position: relative; z-index: 1; display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: start; }
+  .hero .wrap > div:first-child { padding-top: 24px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 5px 12px 5px 8px; border: 1px solid var(--line-strong); border-radius: 999px;
+    font-size: 13px; color: var(--muted); background: rgba(255, 255, 255, .03);
+  }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 4px rgba(52, 211, 153, .18); animation: pulse 2s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); } }
+  h1 { font-size: clamp(40px, 5.4vw, 64px); line-height: 1.04; letter-spacing: -.035em; margin: 22px 0 20px; font-weight: 700; }
+  h1 .grad { background: linear-gradient(100deg, var(--teal), var(--mint)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { font-size: 18px; color: var(--muted); max-width: 30em; margin: 0 0 32px; }
+  .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+  .meta { margin-top: 18px; font-size: 13px; color: var(--dim); }
+
+  /* mock: menu bar + panel */
+  .stage { position: relative; }
+  .menubar {
+    display: flex; justify-content: flex-end; align-items: center; gap: 18px;
+    height: 30px; padding: 0 14px; border-radius: 10px 10px 0 0;
+    background: rgba(255, 255, 255, .06); border: 1px solid var(--line); border-bottom: 0;
+    font-size: 13px; color: #cfd3dc;
+  }
+  .menubar .item { display: flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 5px; }
+  .menubar .item.active { background: rgba(255, 255, 255, .16); }
+  .menubar svg { width: 15px; height: 15px; }
+  .menubar .clock { color: #aeb4c0; }
+  .panel {
+    position: relative; margin: 8px 0 0 auto; width: min(100%, 400px);
+    background: rgba(22, 25, 35, .88); backdrop-filter: blur(24px);
+    border: 1px solid var(--line-strong); border-radius: var(--radius);
+    box-shadow: 0 40px 80px -20px rgba(0, 0, 0, .7), 0 0 0 .5px rgba(0, 0, 0, .8);
+    overflow: hidden; font-size: 13px;
+  }
+  .panel header { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .panel header img { width: 30px; height: 30px; }
+  .panel header b { display: block; font-size: 13px; }
+  .panel header small { color: var(--muted); font-size: 11px; }
+  .panel header .refresh { margin-left: auto; color: var(--muted); }
+  .section { padding: 10px 14px 4px; font-size: 10px; font-weight: 600; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+  .section span { color: var(--dim); margin-left: 4px; }
+  .rows { padding: 0 8px; }
+  .row {
+    display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 8px; border-radius: 8px;
+    transition: background .12s, opacity .3s, height .3s, transform .3s;
+  }
+  .row:hover { background: rgba(255, 255, 255, .06); }
+  .row.gone, .row-wrap.gone { opacity: 0; transform: translateX(16px); overflow: hidden; transition: opacity .3s, transform .3s; }
+  .port {
+    width: 54px; height: 24px; display: grid; place-items: center; border-radius: 6px;
+    font: 600 12px var(--mono); color: var(--mint); background: rgba(52, 211, 153, .14);
+  }
+  .row.other .port { color: var(--muted); background: rgba(255, 255, 255, .07); }
+  .info { min-width: 0; flex: 1; }
+  .info b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .info small { color: var(--muted); font-size: 11px; }
+  .acts { display: none; gap: 2px; }
+  .row:hover .acts { display: flex; }
+  .row:hover .wifi { display: none; }
+  .acts button {
+    width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 6px;
+    background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .acts button:hover { background: rgba(255, 255, 255, .09); color: var(--text); }
+  .acts button.stop { color: var(--red); }
+  .acts button.confirm { width: auto; padding: 0 9px; background: var(--red); color: #fff; font: 600 11px inherit; border-radius: 999px; }
+  .acts svg, .wifi svg { width: 14px; height: 14px; }
+  .wifi { color: var(--orange); display: grid; }
+  .others { display: flex; align-items: center; gap: 6px; padding: 12px 14px 8px; font-size: 10px; font-weight: 600; letter-spacing: .08em; color: var(--muted); }
+  .others span { color: var(--dim); }
+  .panel footer { display: flex; justify-content: space-between; padding: 9px 14px; border-top: 1px solid var(--line); font-size: 11px; color: var(--dim); }
+  .panel footer b { color: var(--muted); font-weight: 500; }
+  .toast {
+    position: absolute; left: 50%; bottom: 48px; transform: translate(-50%, 10px);
+    padding: 6px 12px; border-radius: 8px; background: #000; border: 1px solid var(--line-strong);
+    font-size: 12px; opacity: 0; transition: .2s; pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .hint { margin-top: 14px; text-align: right; font-size: 12px; color: var(--dim); }
+
+  /* sections */
+  section { padding: 104px 0; border-top: 1px solid var(--line); }
+  .eyebrow { font: 600 12px var(--mono); color: var(--mint); letter-spacing: .06em; text-transform: uppercase; }
+  h2 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.1; letter-spacing: -.03em; margin: 12px 0 16px; }
+  .sub { color: var(--muted); font-size: 17px; max-width: 36em; margin: 0; }
+
+  /* problem */
+  .problem { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+  .term {
+    background: #0a0d15; border: 1px solid var(--line-strong); border-radius: var(--radius);
+    font: 13px/1.75 var(--mono); overflow: hidden;
+  }
+  .term .bar { display: flex; gap: 7px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .term .bar i { width: 11px; height: 11px; border-radius: 50%; background: #2a2f3c; }
+  .term pre { margin: 0; padding: 18px 20px; white-space: pre-wrap; color: #c6cbd6; }
+  .term .p { color: var(--mint); }
+  .term .err { color: #fb7185; }
+  .term .c { color: var(--dim); }
+
+  /* features */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin-top: 56px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .feat { background: var(--bg); padding: 30px 28px 34px; transition: background .2s; }
+  .feat:hover { background: var(--surface); }
+  .feat .ic {
+    width: 36px; height: 36px; display: grid; place-items: center; border-radius: 9px; margin-bottom: 18px;
+    background: rgba(52, 211, 153, .1); color: var(--mint); border: 1px solid rgba(52, 211, 153, .2);
+  }
+  .feat .ic svg { width: 18px; height: 18px; }
+  .feat h3 { margin: 0 0 8px; font-size: 16px; letter-spacing: -.01em; }
+  .feat p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+  /* how */
+  .how { display: grid; grid-template-columns: 1fr 1.1fr; gap: 56px; align-items: center; }
+  .steps { list-style: none; padding: 0; margin: 28px 0 0; counter-reset: s; }
+  .steps li { counter-increment: s; display: flex; gap: 14px; padding: 12px 0; color: var(--muted); }
+  .steps li::before {
+    content: counter(s); flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+    font: 600 12px var(--mono); color: var(--mint); border: 1px solid rgba(52, 211, 153, .35);
+  }
+  .steps b { color: var(--text); font-weight: 600; }
+
+  /* faq */
+  .faq { max-width: 760px; margin: 48px auto 0; }
+  details { border-bottom: 1px solid var(--line); padding: 4px 0; }
+  summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; padding: 16px 0; font-weight: 600; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font: 400 22px var(--mono); color: var(--muted); transition: transform .2s; }
+  details[open] summary::after { transform: rotate(45deg); }
+  details p { margin: 0 0 18px; color: var(--muted); }
+  code { font: 13px var(--mono); background: rgba(255, 255, 255, .06); padding: 2px 6px; border-radius: 5px; }
+
+  /* cta */
+  .final { text-align: center; padding: 120px 0; position: relative; overflow: hidden; }
+  .final::before { content: ""; position: absolute; inset: 0; background: radial-gradient(500px 260px at 50% 100%, rgba(52, 211, 153, .18), transparent 70%); }
+  .final .wrap { position: relative; }
+  .final img { width: 88px; height: 88px; margin-bottom: 18px; }
+  .final .ctas { justify-content: center; margin-top: 30px; }
+  footer.site { border-top: 1px solid var(--line); padding: 28px 0; font-size: 13px; color: var(--dim); }
+  footer.site a { color: var(--muted); }
+  footer.site a:hover { color: var(--text); }
+  footer.site .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+  /* panel extras */
+  .search { margin: 10px 12px 2px; height: 28px; display: flex; align-items: center; gap: 7px; padding: 0 9px; border-radius: 7px; background: rgba(255,255,255,.05); color: var(--dim); font-size: 12px; }
+  .search svg { width: 12px; height: 12px; }
+  .act-dot { width: 7px; height: 7px; border-radius: 50%; border: 1.3px solid rgba(255,255,255,.35); display: inline-block; margin-right: 6px; vertical-align: 1px; }
+  .act-dot.on { background: var(--mint); border-color: var(--mint); }
+  .stops { color: var(--orange); }
+  .qr-card { display: none; gap: 14px; align-items: center; margin: 0 8px 10px; padding: 10px; border-radius: 8px; background: rgba(255,255,255,.04); }
+  .row-wrap.qr .qr-card { display: flex; }
+  .row-wrap.qr { background: rgba(255,255,255,.055); border-radius: 9px; }
+  .qr-card img { width: 92px; height: 92px; background: #fff; padding: 5px; border-radius: 7px; image-rendering: pixelated; }
+  .qr-card b { display: block; font-size: 12px; margin-bottom: 3px; }
+  .qr-card code { color: var(--mint); background: none; padding: 0; font-size: 11px; }
+  .qr-card small { display: block; color: var(--muted); font-size: 11px; margin-top: 3px; }
+  .acts button.on { color: var(--mint); background: rgba(255,255,255,.09); }
+  .restart { margin-left: auto; height: 22px; padding: 0 10px; border: 0; border-radius: 999px; background: rgba(52,211,153,.14); color: var(--mint); font: 600 11px inherit; cursor: pointer; display: inline-flex; gap: 5px; align-items: center; }
+  .restart:hover { background: rgba(52,211,153,.24); }
+  .restart svg { width: 11px; height: 11px; }
+  .row.recent .port { color: var(--muted); background: rgba(255,255,255,.07); }
+  .row.recent b { color: #c9cdd6; }
+  .panel footer .zz { display: inline-flex; align-items: center; gap: 5px; }
+  .panel footer .zz svg { width: 12px; height: 12px; color: var(--mint); }
+  .hidden { display: none !important; }
+
+  /* hero tour: a scripted cursor walks through the features; any real pointer takes over */
+  .row.hov { background: rgba(255, 255, 255, .06); }
+  .row.hov .acts { display: flex; }
+  .row.hov .wifi { display: none; }
+  .row.flash .port { box-shadow: 0 0 0 2px rgba(52, 211, 153, .55); }
+  .port { transition: box-shadow .25s; }
+  .act-dot.ping { animation: ping 1s ease-out 2; }
+  @keyframes ping { from { box-shadow: 0 0 0 0 rgba(52, 211, 153, .7); } to { box-shadow: 0 0 0 9px rgba(52, 211, 153, 0); } }
+  .menubar .item.bump { animation: bump .5s ease; }
+  @keyframes bump { 40% { background: rgba(52, 211, 153, .35); } }
+  .cursor {
+    position: absolute; left: 0; top: 0; width: 22px; height: 22px; margin: -2px 0 0 -5px; z-index: 5;
+    pointer-events: none; opacity: 0; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .55));
+    transition: transform .8s cubic-bezier(.65, 0, .35, 1), opacity .3s;
+  }
+  .cursor.on { opacity: 1; }
+  .cursor svg { width: 22px; height: 22px; }
+  .cursor::after {
+    content: ""; position: absolute; left: 5px; top: 2px; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+    border-radius: 50%; border: 2px solid var(--mint); opacity: 0;
+  }
+  .cursor.press::after { animation: press .45s ease-out; }
+  @keyframes press { from { opacity: .9; transform: scale(.3); } to { opacity: 0; transform: scale(1.5); } }
+  .tour { display: flex; align-items: center; gap: 10px; margin: 16px 0 0 auto; width: min(100%, 400px); min-height: 20px; font-size: 13px; }
+  .tour-n { font: 600 11px var(--mono); color: var(--mint); }
+  #tour-text { color: var(--text); transition: opacity .25s; }
+  #tour-text.fade { opacity: 0; }
+  .tour-dots { margin-left: auto; display: flex; gap: 5px; }
+  .tour-dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .18); transition: width .3s, background .3s; }
+  .tour-dots i.on { width: 18px; background: var(--mint); }
+  .pin { width: 10px; height: 10px; color: var(--muted); vertical-align: 0; margin-left: 3px; }
+
+  /* trust section */
+  .trust { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 48px; }
+  .trust > div { padding: 22px; border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(180deg, rgba(255,255,255,.025), transparent); }
+  .trust b { display: block; margin-bottom: 6px; font-size: 15px; }
+  .trust p { margin: 0; color: var(--muted); font-size: 14px; }
+  .stat { font: 700 34px/1 -apple-system, sans-serif; letter-spacing: -.03em; color: var(--mint); margin-bottom: 10px; }
+
+  .reveal { opacity: 0; transform: translateY(16px); transition: opacity .7s, transform .7s; }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 900px) {
+    .hero .wrap, .problem, .how { grid-template-columns: 1fr; }
+    .grid, .trust { grid-template-columns: 1fr; }
+    nav .links a:not(.btn) { display: none; }
+    .hero { padding-top: 56px; }
+    .hero .wrap > div:first-child { padding-top: 0; }
+    .panel, .tour { margin-left: auto; margin-right: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .reveal { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="glyph" viewBox="0 0 24 24"><rect x="10" y="1" width="4" height="2.6" rx="1.2" fill="currentColor"/><circle cx="12" cy="13.5" r="8.6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8 10.6h8v4.6h-2v1.9h-4v-1.9H8z" fill="currentColor"/></symbol>
+  <symbol id="open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4.5 9.5a11 11 0 0 1 15 0M7.5 12.8a6.5 6.5 0 0 1 9 0"/><circle cx="12" cy="16.5" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></symbol>
+</svg>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="logo.svg" alt="">Portwatch</a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/elattariyassine/portwatch">GitHub</a>
+      <a class="btn btn-primary" href="https://github.com/elattariyassine/portwatch/releases/latest/download/Portwatch.zip">Download</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <span class="pill"><span class="dot"></span>Native macOS menu bar app</span>
+      <h1>Every localhost port, <span class="grad">one click away.</span></h1>
+      <p class="lede">Portwatch lives in your menu bar and shows every dev server on your Mac by project, with how much memory it uses. It stops the ones you forgot, opens any of them on your phone, and brings them back in one click.</p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="https://github.com/elattariyassine/portwatch/releases/latest/download/Portwatch.zip">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>
+          Download for macOS
+        </a>
+        <a class="btn btn-ghost" href="#how">How it works</a>
+      </div>
+      <p class="meta">Free · macOS 14 Sonoma or later · Apple silicon · Never uses the network</p>
+    </div>
+
+    <div class="stage reveal">
+      <div class="menubar" aria-hidden="true">
+        <span class="item active"><svg><use href="#glyph"/></svg><span id="mb-count">4</span></span>
+        <span class="clock">Thu 10:42</span>
+      </div>
+      <div class="panel" role="region" aria-label="Portwatch panel preview">
+        <header>
+          <img src="logo.svg" alt="">
+          <div><b>Portwatch</b><small id="summary">4 dev servers · 1.9 GB</small></div>
+          <svg class="refresh" width="15" height="15"><use href="#refresh"/></svg>
+        </header>
+        <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Filter by project, port or command</div>
+        <div class="section">Projects<span id="proj-count">4</span></div>
+        <div class="rows" id="rows"></div>
+        <div id="recent-block" class="hidden">
+          <div class="section">Recently stopped<span>1</span></div>
+          <div class="rows"><div class="row recent" id="recent-row"></div></div>
+        </div>
+        <div class="others">› APPS &amp; SERVICES <span>18</span></div>
+        <footer><span class="zz"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 15.3A8.5 8.5 0 0 1 8.7 4a8.5 8.5 0 1 0 11.3 11.3z"/></svg>Stops idle servers after 1 hour</span><b>Quit</b></footer>
+        <div class="toast" id="toast"></div>
+      </div>
+      <div class="tour" aria-live="polite"><span class="tour-n" id="tour-n"></span><span id="tour-text"></span><span class="tour-dots" id="tour-dots"></span></div>
+      <p class="hint">It's live: hover the panel to take over, open the QR code, stop a server and restart it.</p>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap problem">
+    <div class="reveal">
+      <span class="eyebrow">The problem</span>
+      <h2>“Port 3000 is already in use.” Again.</h2>
+      <p class="sub">Some server you forgot about is still running in a terminal tab you closed hours ago. You run <code>lsof</code>, squint at PIDs, copy one, <code>kill</code> it, and hope it was the right one. Portwatch shows you which project owns the port before you stop anything.</p>
+    </div>
+    <div class="term reveal" aria-label="Terminal example">
+      <div class="bar"><i></i><i></i><i></i></div>
+<pre><span class="p">~/acme-storefront</span> $ npm run dev
+<span class="err">Error: listen EADDRINUSE: address already in use :::3000</span>
+
+<span class="p">~/acme-storefront</span> $ lsof -i :3000
+COMMAND   PID  USER  FD  TYPE  NODE NAME
+node    48213  you   23u IPv6  TCP *:3000 (LISTEN)
+
+<span class="c"># …which project was that again?</span></pre>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow">Features</span>
+      <h2>The missing piece between your terminal and your browser.</h2>
+      <p class="sub">Your dev servers come first, by project name and with their memory use. Everything else on your Mac folds away until you need it.</p>
+    </div>
+    <div class="grid reveal">
+      <div class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 15.3A8.5 8.5 0 0 1 8.7 4a8.5 8.5 0 1 0 11.3 11.3z"/></svg></div>
+        <h3>Stops what you forgot</h3>
+        <p>Optional: stop dev servers nobody has connected to for 30 minutes to 4 hours. You get a notification with a Restart button.</p>
+      </div>
+      <div class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 15V11M12 15V8M16 15v-2"/></svg></div>
+        <h3>See the memory</h3>
+        <p>Each server shows the memory of its whole process tree (runner, server and workers), the same figure Activity Monitor shows.</p>
+      </div>
+      <div class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></div>
+        <h3>Open it on your phone</h3>
+        <p>Show a QR code for your network address and scan it. If the server only listens on localhost, Portwatch tells you the flag that fixes it.</p>
+      </div>
+      <div class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24"><use href="#refresh"/></svg></div>
+        <h3>Restart in one click</h3>
+        <p>Stopped servers move to Recently stopped with the command and folder that started them, like <code>npm run dev</code>, even after a reboot.</p>
+      </div>
+      <div class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+        <h3>Real names, not PIDs</h3>
+        <p>Rows show <code>billing-api</code>, not <code>node 48213</code>. Right-click a row to open its project in your editor, Terminal or Finder.</p>
+      </div>
+      <div class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24"><use href="#wifi"/></svg></div>
+        <h3>Exposure at a glance</h3>
+        <p>An orange mark flags servers anyone on your Wi-Fi can reach, and a green dot shows which ones have a browser tab connected.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="trust">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow">Safe by design</span>
+      <h2>It only stops what you really left behind.</h2>
+      <p class="sub">An app that stops processes has to be careful. Auto-stop is off until you turn it on, and once it's on, these rules always hold:</p>
+    </div>
+    <div class="trust reveal">
+      <div><div class="stat">0</div><b>Connections means idle</b><p>A server with an open browser tab, HMR socket or API client is in use. It never counts as idle.</p></div>
+      <div><div class="stat">☾</div><b>Away time doesn't count</b><p>Sleep, a locked screen or a display that's off pause the clock. Closing your laptop overnight never stops anything.</p></div>
+      <div><div class="stat">∞</div><b>Keep Alive</b><p>Pin a server and it's never auto-stopped. Pins follow the project folder and port across restarts.</p></div>
+      <div><div class="stat">↺</div><b>Always undoable</b><p>Servers get a polite <code>SIGTERM</code>, never a forced kill, and every stop leaves a one-click Restart.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap how">
+    <div class="reveal">
+      <span class="eyebrow">How it works</span>
+      <h2>Built on tools your Mac already has.</h2>
+      <p class="sub">Every five seconds Portwatch asks macOS which processes are listening and who is connected to them. It needs no special permissions, no helper tool and no admin password.</p>
+      <ol class="steps">
+        <li><span><b>Find listeners</b> with <code>lsof</code>, one row per port.</span></li>
+        <li><span><b>Name them</b> by walking up from each process's folder to its git root.</span></li>
+        <li><span><b>Trace the launcher</b>: from <code>node vite</code> up to the <code>npm run dev</code> that started it, so Restart runs what you typed.</span></li>
+        <li><span><b>Watch for clients</b> to tell a server you're using from one you forgot.</span></li>
+      </ol>
+    </div>
+    <div class="term reveal" aria-label="Commands Portwatch runs">
+      <div class="bar"><i></i><i></i><i></i></div>
+<pre><span class="c"># what Portwatch runs, read-only</span>
+<span class="p">$</span> lsof -nP -iTCP -sTCP:LISTEN -F pcn
+<span class="p">$</span> lsof -a -d cwd -F n -p &lt;pids&gt;
+<span class="p">$</span> ps -axww -o pid=,ppid=,rss=,etime=,command=
+<span class="p">$</span> lsof -nP -iTCP -sTCP:ESTABLISHED -F n
+
+<span class="c"># and when you click Stop</span>
+<span class="p">$</span> kill -TERM &lt;pid&gt;</pre>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="reveal" style="text-align:center">
+      <span class="eyebrow">FAQ</span>
+      <h2>Questions</h2>
+    </div>
+    <div class="faq">
+      <details><summary>Will auto-stop kill a server I'm using?</summary><p>No. A server only counts as idle while nothing is connected to it: an open browser tab, an HMR websocket or an API client resets the clock. Time only counts while you're at your Mac, so sleep, a locked screen or a display that's off don't count. Pin a server with Keep Alive to exclude it completely. Auto-stop is off until you turn it on.</p></details>
+      <details><summary>How does Restart work?</summary><p>Portwatch remembers the command that started the server (<code>npm run dev</code>, not the <code>node</code> process under it) and the folder it ran in. Restart opens Terminal there and runs the command through your login shell, so nvm, Herd and your other dotfile setups apply.</p></details>
+      <details><summary>Why can't my phone open a server?</summary><p>Most dev servers listen on localhost only. Portwatch shows which flag to use, like <code>vite --host</code>, <code>next dev -H 0.0.0.0</code> or <code>php artisan serve --host 0.0.0.0</code>. Your phone must be on the same Wi-Fi as your Mac.</p></details>
+      <details><summary>Does Portwatch send any data anywhere?</summary><p>No. It runs <code>lsof</code> and <code>ps</code> on your Mac and shows the result. It makes no network requests, has no analytics and needs no account.</p></details>
+      <details><summary>What counts as a project?</summary><p>A process running from a folder inside your home directory (not <code>~/Library</code>) on a port below 49152. Docker containers, databases and apps appear under Apps &amp; services.</p></details>
+      <details><summary>macOS says the app can't be opened.</summary><p>This early build isn't notarized yet, so macOS blocks the first launch. On macOS 15 Sequoia or later, open it once, then go to System Settings → Privacy &amp; Security and click Open Anyway. On macOS 14, right-click Portwatch in Applications, choose Open, then confirm. You only need to do this once.</p></details>
+    </div>
+  </div>
+</section>
+
+<div class="final">
+  <div class="wrap reveal">
+    <img src="logo.svg" alt="">
+    <h2>Know what's running.</h2>
+    <p class="sub" style="margin:0 auto">Free for macOS. Install it once, forget it's there, and find the right port in a second.</p>
+    <div class="ctas"><a class="btn btn-primary" href="https://github.com/elattariyassine/portwatch/releases/latest/download/Portwatch.zip">Download Portwatch</a></div>
+  </div>
+</div>
+
+<footer class="site">
+  <div class="wrap"><span>© 2026 Portwatch · <a href="https://github.com/elattariyassine/portwatch">Source on GitHub</a></span><span>Made for people with too many terminal tabs.</span></div>
+</footer>
+
+<script>
+  // Panel demo with made-up projects: uptime ticks, idle countdown, QR, stop and restart all work.
+  const servers = [
+    { port: 3000, name: "acme-storefront", cmd: "node", up: 7820, mem: 612, conns: 2 },
+    { port: 4321, name: "docs-site", cmd: "node", up: 1180, mem: 238, conns: 0, stopsIn: 12 * 60 },
+    { port: 5174, name: "admin-dashboard", cmd: "node", up: 342, mem: 391, conns: 1, exposed: true },
+    { port: 8787, name: "billing-api", cmd: "php", up: 15460, mem: 655, conns: 0, sub: "public", idle: 47 * 60, pinned: true },
+  ];
+  const $ = id => document.getElementById(id);
+  const rowsEl = $("rows"), toast = $("toast");
+  const fmt = s => s < 60 ? s + "s" : s < 3600 ? Math.floor(s / 60) + "m" : Math.floor(s / 3600) + "h " + Math.floor(s % 3600 / 60) + "m";
+  const mem = mb => mb >= 1024 ? (mb / 1024).toFixed(1) + " GB" : mb + " MB";
+  const icon = id => `<svg><use href="#${id}"/></svg>`;
+  let stopped = null;
+
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add("show");
+    clearTimeout(showToast.t);
+    showToast.t = setTimeout(() => toast.classList.remove("show"), 1600);
+  }
+
+  function updateCounts() {
+    const live = servers.filter(s => !s.gone);
+    $("mb-count").textContent = live.length || "";
+    $("proj-count").textContent = live.length;
+    $("summary").textContent = `${live.length} dev server${live.length === 1 ? "" : "s"} · ${mem(live.reduce((t, s) => t + s.mem, 0))}`;
+  }
+
+  function renderRecent() {
+    const block = $("recent-block"), row = $("recent-row");
+    block.classList.toggle("hidden", !stopped);
+    if (!stopped) return;
+    row.innerHTML = `
+      <span class="port">${stopped.port}</span>
+      <span class="info"><b>${stopped.name}</b><small>${stopped.reason}</small></span>
+      <button class="restart">${icon("refresh")}Restart</button>`;
+    row.querySelector(".restart").onclick = () => {
+      const s = stopped;
+      stopped = null;
+      renderRecent();
+      showToast(`Restarting ${s.name} in Terminal…`);
+      setTimeout(() => { s.gone = false; s.up = 0; s.stopsIn = null; s.idle = 0; s.wrap.classList.remove("gone"); s.wrap.style.display = ""; updateCounts(); }, 700);
+    };
+  }
+
+  function stopServer(s, reason) {
+    if (stopped) { stopped.gone = false; stopped.wrap.classList.remove("gone"); stopped.wrap.style.display = ""; }
+    s.gone = true;
+    s.reason = reason;
+    stopped = s;
+    s.wrap.classList.remove("qr");
+    s.qrBtn.classList.remove("on");
+    s.wrap.classList.add("gone");
+    setTimeout(() => { if (s.gone) s.wrap.style.display = "none"; }, 300);
+    updateCounts();
+    renderRecent();
+  }
+
+  servers.forEach(s => {
+    const wrap = document.createElement("div");
+    wrap.className = "row-wrap";
+    wrap.innerHTML = `
+      <div class="row">
+        <span class="port">${s.port}</span>
+        <span class="info"><b><span class="act-dot${s.conns ? " on" : ""}"></span>${s.name}${s.pinned ? ` <svg class="pin" viewBox="0 0 24 24" fill="currentColor" aria-label="Kept alive"><path d="M15 3l6 6-3 1-4 4 .5 4.5L13 20l-4-4-5 5-1-1 5-5-4-4 1.5-1.5L10 10l4-4z"/></svg>` : ""}</b><small></small></span>
+        ${s.exposed ? `<span class="wifi" title="Reachable from your network">${icon("wifi")}</span>` : ""}
+        <span class="acts">
+          <button aria-label="Open on your phone" class="qr-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v7h-4M17 21v0"/></svg></button>
+          <button aria-label="Open in browser">${icon("open")}</button>
+          <button aria-label="Copy URL">${icon("copy")}</button>
+          <button class="stop" aria-label="Stop server">${icon("stop")}</button>
+        </span>
+      </div>
+      <div class="qr-card">
+        ${s.exposed
+          ? `<img src="qr-demo.png" alt="QR code for http://192.168.1.24:${s.port}"><div><b>Scan with your phone</b><code>http://192.168.1.24:${s.port}</code><small>Your phone must be on the same Wi-Fi network as this Mac.</small></div>`
+          : `<div><b>Only reachable from this Mac</b><small>Start it on all interfaces to open it on your phone, e.g.</small><code>vite --host</code></div>`}
+      </div>`;
+    s.wrap = wrap;
+    const small = wrap.querySelector("small");
+    const [qr, open, copy, stop] = wrap.querySelectorAll(".acts button");
+    s.render = () => {
+      const parts = [s.cmd, fmt(s.up), mem(s.mem), s.sub].filter(Boolean).join(" · ");
+      let badge = "";
+      if (s.stopsIn != null) badge = ` · <span class="stops">stops in ${Math.max(1, Math.ceil(s.stopsIn / 60))}m</span>`;
+      else if (s.idle) badge = ` · idle ${fmt(s.idle)}`;
+      small.innerHTML = parts + badge;
+    };
+    s.render();
+
+    qr.onclick = () => { wrap.classList.toggle("qr"); qr.classList.toggle("on"); };
+    open.onclick = () => showToast(`Opens http://localhost:${s.port}`);
+    copy.onclick = () => {
+      navigator.clipboard?.writeText(`http://localhost:${s.port}`).catch(() => {});
+      copy.innerHTML = icon("check");
+      showToast("Copied URL");
+      setTimeout(() => copy.innerHTML = icon("copy"), 1200);
+    };
+    stop.onclick = () => {
+      if (!stop.classList.contains("confirm")) {
+        stop.classList.add("confirm");
+        stop.textContent = "Stop";
+        return;
+      }
+      stopServer(s, "Stopped just now");
+      showToast(`Stopped ${s.name}: freed ${mem(s.mem)}`);
+    };
+    s.qrBtn = qr;
+    wrap.onmouseleave = () => { stop.classList.remove("confirm"); stop.innerHTML = icon("stop"); };
+    rowsEl.append(wrap);
+  });
+  updateCounts();
+
+  setInterval(() => servers.forEach(s => {
+    s.up++;
+    if (s.stopsIn != null && s.stopsIn > 60) s.stopsIn--;
+    if (s.idle) s.idle++;
+    s.render();
+  }), 1000);
+
+  // Hero tour: a fake cursor drives the same demo. A real pointer on the panel pauses it; it resumes after a while.
+  const stage = document.querySelector(".stage"), panel = document.querySelector(".panel");
+  const cursor = document.createElement("div");
+  cursor.className = "cursor";
+  cursor.innerHTML = `<svg viewBox="0 0 24 24"><path d="M5 2.5v16.2l4.3-4 2.9 6.6 2.7-1.2-2.9-6.5h5.9z" fill="#fff" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
+  stage.append(cursor);
+  const tourText = $("tour-text"), tourN = $("tour-n"), dots = $("tour-dots");
+  const row = s => s.wrap.querySelector(".row");
+  let gen = 0;
+  const wait = (ms, g) => new Promise(r => setTimeout(r, ms)).then(() => { if (g !== gen) throw "stop"; });
+  function point(el) {
+    const a = stage.getBoundingClientRect(), b = el.getBoundingClientRect();
+    cursor.style.transform = `translate(${b.left - a.left + b.width / 2}px, ${b.top - a.top + b.height / 2}px)`;
+  }
+  function press() { cursor.classList.remove("press"); void cursor.offsetWidth; cursor.classList.add("press"); }
+  function clearMarks() { document.querySelectorAll(".row.hov, .row.flash").forEach(r => r.classList.remove("hov", "flash")); }
+  function reset() {
+    clearMarks();
+    servers.forEach(s => { s.gone = false; s.wrap.classList.remove("gone", "qr"); s.wrap.style.display = ""; s.qrBtn.classList.remove("on"); });
+    stopped = null;
+    Object.assign(servers[1], { stopsIn: 12 * 60, idle: 0, up: 1180 });
+    servers.forEach(s => s.render());
+    renderRecent();
+    updateCounts();
+  }
+
+  const steps = [
+    ["Every dev server on your Mac, by project", async g => {
+      const item = document.querySelector(".menubar .item");
+      point(item); await wait(900, g);
+      press(); item.classList.add("bump"); setTimeout(() => item.classList.remove("bump"), 500);
+      for (const s of servers) { point(s.wrap.querySelector(".port")); row(s).classList.add("flash"); await wait(650, g); row(s).classList.remove("flash"); }
+      await wait(300, g);
+    }],
+    ["A green dot means a browser tab is connected", async g => {
+      const dot = servers[0].wrap.querySelector(".act-dot");
+      point(dot); row(servers[0]).classList.add("hov"); await wait(700, g);
+      dot.classList.add("ping"); await wait(2200, g);
+      dot.classList.remove("ping"); row(servers[0]).classList.remove("hov");
+    }],
+    ["Open any server on your phone", async g => {
+      const s = servers[2];
+      point(row(s)); row(s).classList.add("hov"); await wait(800, g);
+      point(s.qrBtn); await wait(850, g);
+      press(); s.qrBtn.onclick(); await wait(3000, g);
+      press(); s.qrBtn.onclick(); row(s).classList.remove("hov"); await wait(400, g);
+    }],
+    ["Forgotten servers stop themselves", async g => {
+      const s = servers[1];
+      point(s.wrap.querySelector("small")); await wait(900, g);
+      while (s.stopsIn > 60) { s.stopsIn = Math.max(60, s.stopsIn - 60); s.render(); await wait(150, g); }
+      await wait(500, g);
+      stopServer(s, "Idle 1h · stopped automatically");
+      showToast(`Stopped ${s.name} after 1h idle: freed ${mem(s.mem)}`);
+      await wait(2000, g);
+    }],
+    ["Bring it back in one click", async g => {
+      const btn = $("recent-row").querySelector(".restart");
+      point(btn); await wait(1000, g);
+      press(); btn.onclick(); await wait(2600, g);
+    }],
+  ];
+  dots.innerHTML = steps.map(() => "<i></i>").join("");
+
+  function caption(i, text) {
+    tourText.classList.add("fade");
+    setTimeout(() => { tourText.textContent = text; tourText.classList.remove("fade"); }, 250);
+    tourN.textContent = i < 0 ? "" : `${i + 1}/${steps.length}`;
+    [...dots.children].forEach((d, k) => d.classList.toggle("on", k === i));
+  }
+
+  async function tour() {
+    const g = ++gen;
+    reset();
+    cursor.classList.add("on");
+    try {
+      for (let i = 0; ; i = (i + 1) % steps.length) {
+        if (i === 0) { reset(); await wait(400, g); }
+        caption(i, steps[i][0]);
+        await steps[i][1](g);
+      }
+    } catch (e) { if (e !== "stop") throw e; }
+  }
+
+  function takeOver() {
+    clearTimeout(takeOver.t);
+    if (!cursor.classList.contains("on")) return;
+    gen++;
+    clearMarks();
+    servers.forEach(s => s.wrap.querySelector(".act-dot").classList.remove("ping"));
+    cursor.classList.remove("on");
+    caption(-1, "Your turn: hover a row, open the QR code, stop and restart.");
+  }
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    panel.addEventListener("pointerenter", takeOver);
+    panel.addEventListener("pointerdown", takeOver);
+    panel.addEventListener("pointerleave", () => { clearTimeout(takeOver.t); takeOver.t = setTimeout(tour, 8000); });
+    const start = new IntersectionObserver(([e]) => { if (e.isIntersecting) { start.disconnect(); setTimeout(tour, 900); } }, { threshold: .4 });
+    start.observe(stage);
+  } else {
+    caption(-1, "Hover a row, open the QR code, stop and restart.");
+  }
+
+  const io = new IntersectionObserver(entries => entries.forEach(e => e.isIntersecting && e.target.classList.add("in")), { threshold: .15 });
+  document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+</script>
+</body>
+</html>
