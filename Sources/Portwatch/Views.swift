@@ -445,59 +445,95 @@ struct ActivityDot: View {
 
 struct PhoneCard: View {
     let listener: Listener
+    @State private var copied = false
 
     var body: some View {
         let ip = LocalNetwork.ipv4Address()
-        HStack(alignment: .center, spacing: 14) {
-            if !listener.loopbackOnly, let ip, let image = QRCode.image(for: "http://\(ip):\(listener.port)") {
-                Image(nsImage: image)
-                    .interpolation(.none)
-                    .resizable()
-                    .frame(width: 112, height: 112)
-                    .padding(6)
-                    .background(.white, in: .rect(cornerRadius: 8))
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("Scan with your phone").font(.system(size: 12, weight: .semibold))
-                    Text(verbatim: "http://\(ip):\(listener.port)")
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(Color.mint)
-                        .textSelection(.enabled)
-                    Text("Your phone must be on the same Wi-Fi network as this Mac.")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            } else {
-                Image(systemName: listener.loopbackOnly ? "lock.laptopcomputer" : "wifi.slash")
-                    .font(.system(size: 22))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 40)
-                VStack(alignment: .leading, spacing: 5) {
-                    if listener.loopbackOnly {
-                        Text("Only reachable from this Mac").font(.system(size: 12, weight: .semibold))
-                        Text("Start it on all interfaces to open it on your phone, e.g.")
-                            .font(.system(size: 11)).foregroundStyle(.secondary)
-                        Text(hint)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 14) {
+                if !listener.loopbackOnly, let ip, let image = QRCode.image(for: "http://\(ip):\(listener.port)") {
+                    Image(nsImage: image)
+                        .interpolation(.none)
+                        .resizable()
+                        .frame(width: 112, height: 112)
+                        .padding(6)
+                        .background(.white, in: .rect(cornerRadius: 8))
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Scan with your phone").font(.system(size: 12, weight: .semibold))
+                        Text(verbatim: "http://\(ip):\(listener.port)")
                             .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(Color.mint)
                             .textSelection(.enabled)
-                    } else {
-                        Text("Not connected to a network").font(.system(size: 12, weight: .semibold))
-                        Text("Join Wi-Fi or Ethernet to open this server on your phone.")
-                            .font(.system(size: 11)).foregroundStyle(.secondary)
+                        Text("Your phone must be on the same Wi-Fi network as this Mac.")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
+                } else {
+                    Image(systemName: listener.loopbackOnly ? "lock.laptopcomputer" : "wifi.slash")
+                        .font(.system(size: 22))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 40)
+                    VStack(alignment: .leading, spacing: 5) {
+                        if listener.loopbackOnly {
+                            Text("Only reachable from this Mac").font(.system(size: 12, weight: .semibold))
+                            Text("Start it on all interfaces to open it on your phone, e.g.")
+                                .font(.system(size: 11)).foregroundStyle(.secondary)
+                            Text(hint)
+                                .font(.system(size: 11, design: .monospaced))
+                                .textSelection(.enabled)
+                        } else {
+                            Text("Not connected to a network").font(.system(size: 12, weight: .semibold))
+                            Text("Join Wi-Fi or Ethernet to open this server on your phone.")
+                                .font(.system(size: 11)).foregroundStyle(.secondary)
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
-                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            if isNext, !listener.loopbackOnly, let ip { nextHint(ip: ip) }
         }
         .padding(10)
         .background(Color.primary.opacity(0.04), in: .rect(cornerRadius: 8))
     }
 
+    /// Next.js 15+ blocks dev assets and hot reload for origins not in `allowedDevOrigins`: the page loads on the phone but stays inert.
+    private func nextHint(ip: String) -> some View {
+        let line = "allowedDevOrigins: ['\(ip)'],"
+        return VStack(alignment: .leading, spacing: 5) {
+            Text("Next.js: buttons dead on your phone?").font(.system(size: 12, weight: .semibold))
+            Text("Allow this Mac's address in next.config, then restart the dev server.")
+                .font(.system(size: 11)).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 6) {
+                Text(verbatim: line)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(Color.mint)
+                    .textSelection(.enabled)
+                Spacer(minLength: 0)
+                IconButton(symbol: copied ? "checkmark" : "doc.on.doc", help: "Copy next.config line") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(line, forType: .string)
+                    copied = true
+                    Task { try? await Task.sleep(for: .seconds(1.5)); copied = false }
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(Color.primary.opacity(0.05), in: .rect(cornerRadius: 6))
+        }
+    }
+
+    /// The listener's own title ("next-server (v15…)") or its runner ("next dev"); `npm run dev` alone names neither.
+    private var isNext: Bool {
+        [listener.command, listener.launchCommand ?? ""].contains { $0.lowercased().contains("next") }
+    }
+
     private var hint: String {
         let command = (listener.launchCommand ?? listener.command).lowercased()
         if command.contains("artisan") { return "php artisan serve --host 0.0.0.0" }
-        if command.contains("next") { return "next dev -H 0.0.0.0" }
+        if isNext { return "next dev -H 0.0.0.0" }
         if command.contains("http.server") { return "python3 -m http.server --bind 0.0.0.0" }
         if command.contains("rails") { return "rails s -b 0.0.0.0" }
         return "vite --host   or   npm run dev -- --host"
