@@ -4,7 +4,7 @@
 
 <p align="center">Every localhost port, one click away.<br>A native macOS menu bar app for the dev servers you forgot were running.</p>
 
-<p align="center"><a href="https://github.com/elattariyassine/portwatch/releases/latest/download/Portwatch.zip"><b>Download for macOS</b></a> · <a href="https://portwatch.pages.dev">Website</a></p>
+<p align="center"><a href="https://github.com/elattariyassine/portwatch/releases/latest/download/Portwatch.zip"><b>Download for macOS</b></a> · <a href="https://portwatch-beta.vercel.app">Website</a></p>
 
 ![The Portwatch panel listing local dev servers by project](site/og.png)
 

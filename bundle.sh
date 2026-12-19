@@ -1,8 +1,8 @@
 #!/bin/sh
 # Builds a release binary and wraps it in build/Portwatch.app (ad-hoc signed).
 set -e
-VERSION="${VERSION:-0.2.0}"  # the release workflow sets these from the tag and run number
-BUILD="${BUILD:-2}"
+VERSION="${VERSION:-0.3.0}"  # the release workflow sets these from the tag and run number
+BUILD="${BUILD:-3}"
 cd "$(dirname "$0")"
 swift build -c release
 APP=build/Portwatch.app

@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Portwatch: every localhost port, one click away</title>
 <meta name="description" content="Portwatch is a native macOS menu bar app that shows every dev server on your Mac by project, with its memory. It stops the ones you forgot, opens any of them on your phone and restarts them in one click.">
-<!-- Change https://portwatch.pages.dev below when the site gets its final domain. -->
-<link rel="canonical" href="https://portwatch.pages.dev/">
+<!-- Change https://portwatch-beta.vercel.app below when the site gets its final domain. -->
+<link rel="canonical" href="https://portwatch-beta.vercel.app/">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#07090f">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://portwatch.pages.dev/">
+<meta property="og:url" content="https://portwatch-beta.vercel.app/">
 <meta property="og:title" content="Portwatch: every localhost port, one click away">
 <meta property="og:description" content="A native macOS menu bar app that shows every dev server on your Mac by project. Stops the ones you forgot, opens any on your phone, restarts in one click.">
-<meta property="og:image" content="https://portwatch.pages.dev/og.png">
+<meta property="og:image" content="https://portwatch-beta.vercel.app/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The Portwatch menu bar panel listing four local dev servers by project.">
@@ -123,9 +123,12 @@
   .panel header img { width: 30px; height: 30px; }
   .panel header b { display: block; font-size: 13px; }
   .panel header small { color: var(--muted); font-size: 11px; }
-  .panel header .refresh { margin-left: auto; color: var(--muted); }
+  .panel header .head-icons { margin-left: auto; display: flex; gap: 14px; color: var(--muted); }
   .section { padding: 10px 14px 4px; font-size: 10px; font-weight: 600; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
   .section span { color: var(--dim); margin-left: 4px; }
+  .section.with-action { display: flex; align-items: baseline; }
+  .section.with-action b { margin-left: auto; font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 11px; color: var(--muted); cursor: pointer; }
+  .section.with-action b:hover { color: var(--text); }
   .rows { padding: 0 8px; }
   .row {
     display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 8px; border-radius: 8px;
@@ -234,7 +237,16 @@
   .act-dot.on { background: var(--mint); border-color: var(--mint); }
   .stops { color: var(--orange); }
   .qr-card { display: none; gap: 14px; align-items: center; margin: 0 8px 10px; padding: 10px; border-radius: 8px; background: rgba(255,255,255,.04); }
-  .row-wrap.qr .qr-card { display: flex; }
+  .row-wrap.qr .qr-card { display: flex; flex-wrap: wrap; }
+  .qr-card > div:not(.next-hint) { flex: 1; min-width: 0; }
+  .next-hint { flex-basis: 100%; }
+  .next-hint b { display: block; font-size: 12px; margin-bottom: 3px; }
+  .next-hint small { display: block; color: var(--muted); font-size: 11px; margin-bottom: 7px; }
+  .next-line { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 4px 9px; border-radius: 6px; background: rgba(255,255,255,.05); }
+  .next-line code { color: var(--mint); background: none; padding: 0; font-size: 11px; }
+  .next-line button { width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+  .next-line button:hover { background: rgba(255,255,255,.09); color: var(--text); }
+  .next-line svg { width: 13px; height: 13px; }
   .row-wrap.qr { background: rgba(255,255,255,.055); border-radius: 9px; }
   .qr-card img { width: 92px; height: 92px; background: #fff; padding: 5px; border-radius: 7px; image-rendering: pixelated; }
   .qr-card b { display: block; font-size: 12px; margin-bottom: 3px; }
@@ -315,6 +327,7 @@
   <symbol id="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
   <symbol id="stop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" stroke="none"/></symbol>
   <symbol id="wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4.5 9.5a11 11 0 0 1 15 0M7.5 12.8a6.5 6.5 0 0 1 9 0"/><circle cx="12" cy="16.5" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
   <symbol id="refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></symbol>
 </svg>
 
@@ -356,13 +369,13 @@
         <header>
           <img src="logo.svg" alt="">
           <div><b>Portwatch</b><small id="summary">4 dev servers · 1.9 GB</small></div>
-          <svg class="refresh" width="15" height="15"><use href="#refresh"/></svg>
+          <span class="head-icons"><svg width="15" height="15"><use href="#gear"/></svg><svg width="15" height="15"><use href="#refresh"/></svg></span>
         </header>
         <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Filter by project, port or command</div>
         <div class="section">Projects<span id="proj-count">4</span></div>
         <div class="rows" id="rows"></div>
         <div id="recent-block" class="hidden">
-          <div class="section">Recently stopped<span>1</span></div>
+          <div class="section with-action">Recently stopped<span>1</span><b id="clear-recent">Clear</b></div>
           <div class="rows"><div class="row recent" id="recent-row"></div></div>
         </div>
         <div class="others">› APPS &amp; SERVICES <span>18</span></div>
@@ -514,7 +527,7 @@ node    48213  you   23u IPv6  TCP *:3000 (LISTEN)
 <script>
   // Panel demo with made-up projects: uptime ticks, idle countdown, QR, stop and restart all work.
   const servers = [
-    { port: 3000, name: "acme-storefront", cmd: "node", up: 7820, mem: 612, conns: 2 },
+    { port: 3000, name: "acme-storefront", cmd: "node", up: 7820, mem: 612, conns: 2, exposed: true, next: true },
     { port: 4321, name: "docs-site", cmd: "node", up: 1180, mem: 238, conns: 0, stopsIn: 12 * 60 },
     { port: 5174, name: "admin-dashboard", cmd: "node", up: 342, mem: 391, conns: 1, exposed: true },
     { port: 8787, name: "billing-api", cmd: "php", up: 15460, mem: 655, conns: 0, sub: "public", idle: 47 * 60, pinned: true },
@@ -587,12 +600,19 @@ node    48213  you   23u IPv6  TCP *:3000 (LISTEN)
       </div>
       <div class="qr-card">
         ${s.exposed
-          ? `<img src="qr-demo.png" alt="QR code for http://192.168.1.24:${s.port}"><div><b>Scan with your phone</b><code>http://192.168.1.24:${s.port}</code><small>Your phone must be on the same Wi-Fi network as this Mac.</small></div>`
+          ? `<img src="qr-${s.port}.png" alt="QR code for http://192.168.1.24:${s.port}"><div><b>Scan with your phone</b><code>http://192.168.1.24:${s.port}</code><small>Your phone must be on the same Wi-Fi network as this Mac.</small></div>`
+            + (s.next ? `<div class="next-hint"><b>Next.js: buttons dead on your phone?</b><small>Allow this Mac's address in next.config, then restart the dev server.</small><div class="next-line"><code>allowedDevOrigins: ['192.168.1.24'],</code><button aria-label="Copy next.config line">${icon("copy")}</button></div></div>` : "")
           : `<div><b>Only reachable from this Mac</b><small>Start it on all interfaces to open it on your phone, e.g.</small><code>vite --host</code></div>`}
       </div>`;
     s.wrap = wrap;
     const small = wrap.querySelector("small");
     const [qr, open, copy, stop] = wrap.querySelectorAll(".acts button");
+    const nextCopy = wrap.querySelector(".next-line button");
+    if (nextCopy) nextCopy.onclick = () => {
+      navigator.clipboard?.writeText("allowedDevOrigins: ['192.168.1.24'],").catch(() => {});
+      nextCopy.innerHTML = icon("check");
+      setTimeout(() => nextCopy.innerHTML = icon("copy"), 1200);
+    };
     s.render = () => {
       const parts = [s.cmd, fmt(s.up), mem(s.mem), s.sub].filter(Boolean).join(" · ");
       let badge = "";
@@ -616,7 +636,7 @@ node    48213  you   23u IPv6  TCP *:3000 (LISTEN)
         stop.textContent = "Stop";
         return;
       }
-      stopServer(s, "Stopped just now");
+      stopServer(s, "Stopped now");
       showToast(`Stopped ${s.name}: freed ${mem(s.mem)}`);
     };
     s.qrBtn = qr;
@@ -624,6 +644,7 @@ node    48213  you   23u IPv6  TCP *:3000 (LISTEN)
     rowsEl.append(wrap);
   });
   updateCounts();
+  $("clear-recent").onclick = () => { stopped = null; renderRecent(); };
 
   setInterval(() => servers.forEach(s => {
     s.up++;
@@ -673,10 +694,14 @@ node    48213  you   23u IPv6  TCP *:3000 (LISTEN)
       dot.classList.remove("ping"); row(servers[0]).classList.remove("hov");
     }],
     ["Open any server on your phone", async g => {
-      const s = servers[2];
+      const s = servers[0];
       point(row(s)); row(s).classList.add("hov"); await wait(800, g);
       point(s.qrBtn); await wait(850, g);
-      press(); s.qrBtn.onclick(); await wait(3000, g);
+      press(); s.qrBtn.onclick(); await wait(1600, g);
+      const nextCopy = s.wrap.querySelector(".next-line button");
+      point(nextCopy); await wait(1100, g);
+      press(); nextCopy.onclick(); caption(2, "Next.js? Copy the line that makes it work on your phone"); await wait(2400, g);
+      point(s.qrBtn); await wait(800, g);
       press(); s.qrBtn.onclick(); row(s).classList.remove("hov"); await wait(400, g);
     }],
     ["Forgotten servers stop themselves", async g => {
@@ -684,7 +709,7 @@ node    48213  you   23u IPv6  TCP *:3000 (LISTEN)
       point(s.wrap.querySelector("small")); await wait(900, g);
       while (s.stopsIn > 60) { s.stopsIn = Math.max(60, s.stopsIn - 60); s.render(); await wait(150, g); }
       await wait(500, g);
-      stopServer(s, "Idle 1h · stopped automatically");
+      stopServer(s, "Auto-stopped when idle now");
       showToast(`Stopped ${s.name} after 1h idle: freed ${mem(s.mem)}`);
       await wait(2000, g);
     }],
