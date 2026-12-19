@@ -26,7 +26,7 @@ struct PortwatchApp: App {
 
 enum Glyph {
     /// Same drawing as brand/glyph.svg, as a template so it follows the menu bar's light/dark tint.
-    static let menuBar: NSImage = {
+    @MainActor static let menuBar: NSImage = {
         let svg = """
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
           <rect x="10" y="1" width="4" height="2.6" rx="1.2" fill="#000"/>
