@@ -57,9 +57,9 @@ import Testing
 
 @Test func namesGenericFoldersWithParent() {
     var l = Listener(pid: 1, processCount: 1, command: "php", port: 8000, loopbackOnly: true)
-    l.cwd = "/Users/me/centralizr/app/public"
-    l.projectRoot = "/Users/me/centralizr/app"
-    #expect(l.project == "centralizr/app")
+    l.cwd = "/Users/me/acme/app/public"
+    l.projectRoot = "/Users/me/acme/app"
+    #expect(l.project == "acme/app")
     #expect(l.subpath == "public")
     l.projectRoot = "/Users/me/shop"
     #expect(l.project == "shop")

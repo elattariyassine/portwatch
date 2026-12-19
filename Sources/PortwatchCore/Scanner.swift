@@ -26,7 +26,7 @@ public struct Listener: Identifiable, Hashable, Sendable {
     /// Stable key across restarts (pins): same folder, same port.
     public var serverKey: String { "\(launchCwd ?? cwd ?? command):\(port)" }
 
-    /// Folder name of the project; generic names like "app" get their parent: "centralizr/app".
+    /// Folder name of the project; generic names like "app" get their parent: "acme/app".
     public var project: String? {
         guard let path = projectRoot ?? cwd else { return nil }
         let name = (path as NSString).lastPathComponent
