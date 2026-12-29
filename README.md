@@ -6,9 +6,11 @@
 
 <p align="center"><a href="https://github.com/elattariyassine/portwatch/releases/latest/download/Portwatch.zip"><b>Download for macOS</b></a> · <a href="https://portwatch.elattariyassine.me">Website</a></p>
 
-![Portwatch tour: the menu bar panel lists dev servers by project, opens one on a phone with a QR code, stops an idle server and restarts it](brand/hero.gif)
+![The Portwatch website: a harbor at night where each dev server is a ship at its port, showing server names, memory use and a forgotten server being stopped](brand/hero.webp)
 
 ## Features
+
+<p align="center"><img src="brand/panel.png" width="400" alt="The menu bar panel with made-up projects: four dev servers with port, uptime and memory, and a QR code to open one on a phone"></p>
 
 - **Every dev server, by project.** Rows say `billing-api`, not `node 48213`, with uptime and memory for the whole process tree, as Activity Monitor counts it.
 - **Who's connected.** A green dot shows a browser tab or client is connected right now.
