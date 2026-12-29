@@ -48,7 +48,7 @@ open build/Portwatch.app
 | `Sources/Portwatch` | The SwiftUI menu bar app |
 | `Tests` | Unit tests and end-to-end tests |
 | `brand` | Logo, menu bar glyph and app icon |
-| `site` | The landing page: one static HTML file |
+| `site` | The landing page: one static HTML page and its 3D scene (`scene.js`, `three.js`) |
 
 ## Releasing
 
