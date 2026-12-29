@@ -6,7 +6,7 @@
 
 <p align="center"><a href="https://github.com/elattariyassine/portwatch/releases/latest/download/Portwatch.zip"><b>Download for macOS</b></a> · <a href="https://portwatch.elattariyassine.me">Website</a></p>
 
-![The Portwatch website: a harbor at night where each dev server is a ship at its port, showing server names, memory use and a forgotten server being stopped](brand/hero.webp)
+![The Portwatch website: a harbor at night where each dev server is a ship at its port, showing server names and a forgotten server being stopped](brand/hero.webp)
 
 ## Features
 
