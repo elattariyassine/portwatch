@@ -75,8 +75,9 @@
   .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .8s; }
   .hero.ready canvas { opacity: 1; }
   .hero > .wrap { position: relative; width: 100%; }
-  .hero .meta { color: #dbe6ea; } .hero .lede { max-width: 27em; color: #e2ebee; } .hero .meta, .hero .lede { text-shadow: 0 0 14px #05070dcc, 0 1px 3px #05070d99; }
+  .hero .meta { margin-top: 16px; font-size: 15px; font-weight: 500; color: #f4f8f9; } .hero .lede { max-width: 27em; color: #e2ebee; } .hero .meta, .hero .lede { text-shadow: 0 0 14px #05070dcc, 0 1px 3px #05070d99; }
   .hero h1 { max-width: 9.9em; }
+  @media (max-height: 920px) and (min-width: 721px) { .hero .pill { display: none; } .hero h1 { margin-top: 0; } } /* keeps the line under the buttons clear of the ships' boards */
   @media (max-height: 820px) and (min-width: 721px) { .hero { padding-top: 88px; } .hero .pill, .hero .meta { display: none; } .hero h1 { margin: 0 0 14px; font-size: 52px; } .hero .lede { margin-bottom: 22px; } }
   .stage { min-height: 500px; }
   /* top-aligned so the copy stays put when the panel grows (QR card, recently stopped) */
