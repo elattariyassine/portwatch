@@ -33,7 +33,7 @@ struct PanelWindowTests {
 
         model.filter = "zz-no-such-server"
         await settle()
-        if !model.projects.isEmpty {  // with no servers (CI) the list is already the empty state
+        if model.projects.count > 3 {  // a shorter list is no taller than the "no match" state
             #expect(window.frame.height < listHeight, "filtering shrinks the window")
         }
         #expect(abs(window.frame.height - fitted()) < 1)
