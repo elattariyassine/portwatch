@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://portwatch.elattariyassine.me/sitemap.xml

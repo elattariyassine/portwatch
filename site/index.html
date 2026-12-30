@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Portwatch: every localhost port, one click away</title>
-<meta name="description" content="Portwatch is a native macOS menu bar app that shows every dev server on your Mac by project, with its memory. It stops the ones you forgot, opens any of them on your phone and restarts them in one click.">
+<title>Portwatch: see and stop dev servers on your Mac</title>
+<meta name="description" content="A free Mac menu bar app that lists every dev server by project, with its port and memory. Stop the ones you forgot and restart them in one click.">
 <link rel="canonical" href="https://portwatch.elattariyassine.me/">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -18,6 +18,32 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The Portwatch menu bar panel listing four local dev servers by project.">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Portwatch",
+  "description": "A free Mac menu bar app that lists every dev server by project, with its port and memory. Stop the ones you forgot and restart them in one click.",
+  "url": "https://portwatch.elattariyassine.me/",
+  "image": "https://portwatch.elattariyassine.me/og.png",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "macOS 14 or later",
+  "downloadUrl": "https://github.com/elattariyassine/portwatch/releases/latest/download/Portwatch.zip",
+  "license": "https://opensource.org/license/mit",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "Yassine EL ATTARI",
+    "url": "https://www.elattariyassine.me/"
+  }
+}
+</script>
+<!-- Vercel Web Analytics: counts visits, sets no cookies -->
+<script defer src="/_vercel/insights/script.js"></script>
 <style>
   :root {
     --bg: #07090f;
@@ -532,7 +558,7 @@ node    48213  you   23u IPv6  TCP *:3000 (LISTEN)
       <details><summary>Will auto-stop kill a server I'm using?</summary><p>No. A server only counts as idle while nothing is connected to it: an open browser tab, an HMR websocket or an API client resets the clock. Time only counts while you're at your Mac, so sleep, a locked screen or a display that's off don't count. Pin a server with Keep Alive to exclude it completely. Auto-stop is off until you turn it on.</p></details>
       <details><summary>How does Restart work?</summary><p>Portwatch remembers the command that started the server (<code>npm run dev</code>, not the <code>node</code> process under it) and the folder it ran in. Restart opens Terminal there and runs the command through your login shell, so nvm, Herd and your other dotfile setups apply.</p></details>
       <details><summary>Why can't my phone open a server?</summary><p>Most dev servers listen on localhost only. Portwatch shows which flag to use, like <code>vite --host</code>, <code>next dev -H 0.0.0.0</code> or <code>php artisan serve --host 0.0.0.0</code>. Your phone must be on the same Wi-Fi as your Mac.</p></details>
-      <details><summary>Does Portwatch send any data anywhere?</summary><p>No. It runs <code>lsof</code> and <code>ps</code> on your Mac and shows the result. It makes no network requests, has no analytics and needs no account.</p></details>
+      <details><summary>Does Portwatch send any data anywhere?</summary><p>No. It runs <code>lsof</code> and <code>ps</code> on your Mac and shows the result. It makes no network requests, has no analytics and needs no account. This website counts visits, without cookies.</p></details>
       <details><summary>What counts as a project?</summary><p>A process running from a folder inside your home directory (not <code>~/Library</code>) on a port below 49152. Docker containers, databases and apps appear under Apps &amp; services.</p></details>
       <details><summary>macOS says the app can't be opened.</summary><p>This early build isn't notarized yet, so macOS blocks the first launch. On macOS 15 Sequoia or later, open it once, then go to System Settings → Privacy &amp; Security and click Open Anyway. On macOS 14, right-click Portwatch in Applications, choose Open, then confirm. You only need to do this once.</p></details>
     </div>
